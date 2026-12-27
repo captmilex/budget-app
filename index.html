@@ -182,6 +182,14 @@ button:disabled{opacity:.55}
 </section>
 
 <section>
+ <h2 class="section-title">Year history</h2>
+ <select class="month-select" id="yearSelect" aria-label="Year to view"></select>
+ <div class="total"><span>Total received this year</span><strong id="yearTotal">₦0.00</strong></div>
+ <div class="card alloc" id="yearMonths"></div>
+ <div class="card alloc" id="yearAlloc"></div>
+</section>
+
+<section>
  <h2 class="section-title">Google Cloud Backup</h2>
  <div class="card cloud-card">
   <div class="cloud-status">
@@ -684,7 +692,29 @@ function renderPreview(){
   '<p class="helper">Type an amount to see its 55/5/10/15/15 split.</p>';
 }
 
+function renderYear(){
+ const list=readTx().filter(t=>!t.deleted);
+ const current=String(new Date().getFullYear());
+ const years=[...new Set([current,...list.map(t=>t.date.slice(0,4))])].sort().reverse();
+ const year=years.includes($("yearSelect").value)?$("yearSelect").value:current;
+ $("yearSelect").innerHTML=years.map(y=>`<option${y===year?" selected":""}>${y}</option>`).join("");
+
+ const months=Array(12).fill(0), sums=categories.map(()=>0);
+ list.filter(t=>t.date.slice(0,4)===year).forEach(t=>{
+  months[Number(t.date.slice(5,7))-1]+=Math.round(t.amount*100);
+  calculate(t.amount).forEach((c,i)=>sums[i]+=Math.round(c.amount*100));
+ });
+ $("yearTotal").textContent=money(months.reduce((a,b)=>a+b,0)/100);
+ $("yearMonths").innerHTML=months.map((kobo,i)=>`
+  <div class="history-row">
+   <span>${new Date(2000,i,1).toLocaleDateString("en-NG",{month:"long"})}</span>
+   <span>${money(kobo/100)}</span>
+  </div>`).join("");
+ $("yearAlloc").innerHTML=rowsFor(categories.map((c,i)=>({...c,amount:sums[i]/100})));
+}
+
 function renderIncome(){
+ renderYear();
  const all=readTx();
  const open=new Set([...document.querySelectorAll("#transactions .open")].map(el=>el.dataset.id));
  const months=new Set([monthKey(),selectedMonth]);
@@ -878,6 +908,7 @@ async function syncAll(){
  if(syncAgain){syncAgain=false;syncAll();}
 }
 
+$("yearSelect").addEventListener("change",renderYear);
 $("incomeForm").addEventListener("submit",submitIncome);
 $("txAmount").addEventListener("input",renderPreview);
 $("monthSelect").addEventListener("change",e=>{selectedMonth=e.target.value;renderIncome();});
