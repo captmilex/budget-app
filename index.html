@@ -1,0 +1,938 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Naira personal budget planner with Google Sheets backup">
+<title>₦ Budget Split – 55/5/10/15/15</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+:root {
+ --bg:#f3f6fb;--card:#fff;--text:#172033;--muted:#7c879b;
+ --border:#e9edf4;--green:#16a36a;--navy:#101827;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:35px
+}
+button,input{font:inherit}
+.container{max-width:650px;margin:auto;padding:18px 16px 40px}
+.header{
+ background:var(--navy);color:white;padding:25px 21px;
+ border-radius:22px;margin-bottom:22px
+}
+.brand{font-size:11px;color:#a8b5c9;letter-spacing:1px;font-weight:700}
+.header h1{font-size:26px;margin:12px 0 8px}
+.header p{font-size:13px;color:#b8c4d6;line-height:1.6}
+.date-label{
+ display:inline-block;background:#26354a;color:#d7e2f1;
+ border-radius:20px;padding:7px 12px;font-size:11px;margin-top:16px
+}
+.section-title{font-size:17px;font-weight:750;margin:24px 0 13px}
+.card,.bucket,.history-item{
+ background:white;border:1px solid var(--border);border-radius:16px
+}
+.card{padding:19px}
+.label{font-size:13px;color:var(--muted);font-weight:650;margin-bottom:11px;display:block}
+.salary-wrap{
+ display:flex;align-items:center;border:1.5px solid #dce3ed;
+ border-radius:13px;padding:0 14px;height:58px
+}
+.salary-wrap:focus-within{border-color:var(--green)}
+.currency{font-size:22px;font-weight:800;color:var(--green);margin-right:10px}
+.salary{
+ border:0;outline:0;width:100%;min-width:0;font-size:22px;
+ font-weight:750;color:var(--text);background:transparent
+}
+.helper{font-size:11px;color:var(--muted);margin-top:10px}
+.total{
+ background:#eaf8f1;border:1px solid #d7f0e3;border-radius:14px;
+ padding:16px;margin-top:14px;display:flex;justify-content:space-between;align-items:center
+}
+.total span{font-size:12px;color:#47715d}
+.total strong{font-size:19px;color:#087e4b}
+.bucket-list{display:flex;flex-direction:column;gap:12px}
+.bucket{padding:16px}
+.bucket-top{display:flex;align-items:flex-start;gap:11px}
+.bucket-icon{
+ width:43px;height:43px;border-radius:12px;display:grid;
+ place-items:center;font-size:20px;flex-shrink:0
+}
+.bucket-info{flex:1;min-width:0}
+.bucket-name{font-size:14px;font-weight:750;line-height:1.4}
+.bucket-note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:4px}
+.percent{font-size:11px;font-weight:750;margin-top:6px;display:block}
+.amount{font-size:16px;font-weight:800;text-align:right;white-space:nowrap}
+.progress-bg{height:6px;background:#eef1f5;border-radius:10px;margin-top:15px;overflow:hidden}
+.progress{height:100%;border-radius:10px}
+.primary,.secondary{
+ width:100%;min-height:51px;border:0;border-radius:13px;
+ font-size:14px;font-weight:750;cursor:pointer;margin-top:15px;padding:12px
+}
+.primary{background:var(--green);color:white}
+.secondary{background:#eaf0f7;color:#344258}
+button:disabled{opacity:.55}
+.history-heading{display:flex;justify-content:space-between;align-items:center;margin:29px 0 13px}
+.history-heading h2{font-size:17px}
+.count{font-size:11px;color:var(--green);background:#e5f6ed;padding:6px 10px;border-radius:20px}
+.history-list{display:flex;flex-direction:column;gap:11px}
+.history-item{overflow:hidden}
+.history-summary{padding:15px;display:flex;justify-content:space-between;gap:10px;cursor:pointer}
+.history-month{font-size:14px;font-weight:750}
+.history-salary{font-size:11px;color:var(--muted);margin-top:5px}
+.history-right{text-align:right}
+.history-total{font-size:14px;font-weight:800}
+.history-action{font-size:11px;color:var(--green);margin-top:5px}
+.history-details{display:none;padding:13px 15px;border-top:1px solid var(--border)}
+.history-item.open .history-details{display:block}
+.history-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0f2f6;font-size:11px}
+.history-row span:last-child{font-weight:750;white-space:nowrap}
+.delete-btn{background:#fff0f0;color:#d94c4c;border:0;border-radius:8px;padding:9px 12px;margin-top:12px;font-size:11px;font-weight:700}
+.empty{text-align:center;background:white;padding:28px;border:1px dashed #dce3ed;border-radius:15px;color:var(--muted);font-size:13px;line-height:1.6}
+.cloud-card{padding:19px}
+.cloud-status{
+ display:flex;align-items:center;gap:9px;font-size:12px;
+ font-weight:700;margin-bottom:14px
+}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#d99a27;flex-shrink:0}
+.status-dot.good{background:#16a36a}
+.status-dot.bad{background:#dc5555}
+.cloud-input{
+ width:100%;border:1.5px solid #dce3ed;border-radius:11px;
+ padding:13px;font-size:12px;outline:none
+}
+.cloud-input:focus{border-color:var(--green)}
+.cloud-help{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px}
+.cloud-actions{display:flex;gap:9px}
+.cloud-actions button{flex:1}
+.footer{text-align:center;color:#9aa5b6;font-size:11px;margin-top:30px;line-height:1.7}
+.toast{
+ position:fixed;bottom:22px;left:50%;transform:translate(-50%,100px);
+ opacity:0;background:#172033;color:white;padding:13px 18px;
+ border-radius:12px;font-size:12px;z-index:10;transition:.3s;
+ width:max-content;max-width:90%;text-align:center
+}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.field{margin-bottom:13px}
+.field label{margin-bottom:6px}
+.field input,.field select,.month-select{
+ width:100%;min-width:0;min-height:48px;border:1.5px solid #dce3ed;border-radius:11px;
+ padding:11px 13px;font:inherit;font-size:16px;background:white;color:var(--text)
+}
+.preview{margin-top:8px}
+.month-select{margin-bottom:11px;font-weight:750}
+.alloc{margin:12px 0;padding:8px 16px}
+.alloc .history-row:last-child{border-bottom:0}
+.badge-row{display:flex;justify-content:space-between;align-items:center;margin:20px 0 11px}
+.history-month,.history-salary{overflow-wrap:anywhere}
+.planner{margin-top:29px}
+.planner summary{font-size:15px;font-weight:750;cursor:pointer;padding:6px 0}
+@media(max-width:380px){
+ .container{padding:12px 11px 30px}
+ .bucket{padding:13px}
+ .amount{font-size:14px}
+ .header h1{font-size:23px}
+ .cloud-actions{flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header class="header">
+ <div class="brand">PERSONAL FINANCE PLANNER</div>
+ <h1>₦ Budget Split</h1>
+ <p>Give every Naira a purpose. Plan your income, control your spending and build your financial future.</p>
+ <div class="date-label" id="dateLabel"></div>
+</header>
+
+<section>
+ <h2 class="section-title">Add money received</h2>
+ <form class="card" id="incomeForm" novalidate>
+  <div class="field"><label class="label" for="txDate">Date received</label>
+   <input id="txDate" type="date"></div>
+  <div class="field"><label class="label" for="txSource">Income source</label>
+   <select id="txSource">
+    <option>Salary</option><option>Extra job</option><option>Side hustle</option>
+    <option>Business income</option><option>Other income</option>
+   </select></div>
+  <div class="field"><label class="label" for="txDescription">Description (optional)</label>
+   <input id="txDescription" type="text" maxlength="200" placeholder="e.g. Electrical repair job"></div>
+  <div class="field"><label class="label" for="txAmount">Amount received (₦)</label>
+   <input id="txAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+  <div class="preview" id="preview"></div>
+  <button class="primary" type="submit">+ Add payment</button>
+ </form>
+</section>
+
+<section>
+ <h2 class="section-title">Monthly income</h2>
+ <select class="month-select" id="monthSelect" aria-label="Month to view"></select>
+ <div class="total"><span>Total received</span><strong id="monthTotal">₦0.00</strong></div>
+ <div class="card alloc" id="monthAlloc"></div>
+ <div id="legacyOffer" hidden></div>
+ <div class="badge-row"><h2 style="font-size:17px">Payments</h2><span class="count" id="txCount"></span></div>
+ <div class="history-list" id="transactions"></div>
+</section>
+
+<section>
+ <h2 class="section-title">Google Cloud Backup</h2>
+ <div class="card cloud-card">
+  <div class="cloud-status">
+   <span class="status-dot" id="statusDot"></span>
+   <span id="cloudStatus">Google backup not connected</span>
+  </div>
+  <label class="label" for="endpoint">Google Apps Script Web App URL</label>
+  <input class="cloud-input" id="endpoint" type="url"
+   placeholder="https://script.google.com/macros/s/.../exec">
+  <p class="cloud-help">
+   Paste the Web App URL you copied from Google Apps Script.
+   Your Google account will store the backup in its own spreadsheet.
+  </p>
+  <button class="primary" id="connectButton">Connect Google Backup</button>
+  <div class="cloud-actions">
+   <button class="secondary" id="syncButton">↻ Sync Now</button>
+   <button class="secondary" id="restoreButton">↓ Restore History</button>
+  </div>
+  <p class="cloud-help" id="syncInfo">Local history is available on this device.</p>
+ </div>
+</section>
+
+<section hidden>
+ <div class="history-heading">
+  <h2>Saved budget plans</h2>
+  <span class="count" id="historyCount">0 SAVED</span>
+ </div>
+ <div class="history-list" id="history"></div>
+</section>
+
+<details class="planner" hidden>
+<summary>Monthly budget planner</summary>
+<section>
+ <h2 class="section-title">Planned monthly salary</h2>
+ <div class="card">
+  <label class="label" for="salary">Monthly take-home salary</label>
+  <div class="salary-wrap">
+   <span class="currency">₦</span>
+   <input class="salary" id="salary" type="number" min="0"
+    step="0.01" inputmode="decimal" placeholder="0.00">
+  </div>
+  <p class="helper">Enter your monthly income after deductions.</p>
+  <div class="total">
+   <div><span>Total monthly allocation</span><p class="helper">100% of your income</p></div>
+   <strong id="total">₦0.00</strong>
+  </div>
+ </div>
+</section>
+
+<section>
+ <h2 class="section-title">Your Budget Breakdown</h2>
+ <div class="bucket-list" id="buckets"></div>
+ <button class="primary" id="saveButton">✓ Save This Month’s Plan</button>
+ <p class="helper">A plan is not counted as money received. Use “Add payment” for that.</p>
+</section>
+
+</details>
+
+<footer class="footer">
+ <strong>₦ Budget Split – 55/5/10/15/15</strong><br>
+ Manage your money. Build your future.<br>
+ Your data is stored locally and in your Google Drive when synchronised.
+</footer>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+const STORAGE_KEY = "naira_budget_split_history_v1";
+const URL_KEY = "naira_budget_google_url_v1";
+
+const categories = [
+ {id:"essential",name:"Essential Expenses",percent:55,icon:"🏠",
+  color:"#3182ce",light:"#eaf3ff",
+  note:"Housing, groceries, utilities, transport and insurance."},
+ {id:"fun",name:"Guilt-Free Spending",percent:5,icon:"🎉",
+  color:"#e49b25",light:"#fff5df",
+  note:"Entertainment, eating out and personal treats."},
+ {id:"debt",name:"Debt Payoff / Investing",percent:10,icon:"💳",
+  color:"#8b5cf6",light:"#f2edff",
+  note:"Pay off debt or invest this allocation if debt-free."},
+ {id:"short",name:"Short-Term Goals / Sinking Funds",percent:15,icon:"🎯",
+  color:"#e45b76",light:"#fff0f3",
+  note:"Emergency savings, holidays, repairs and planned purchases."},
+ {id:"long",name:"Long-Term Investing",percent:15,icon:"📈",
+  color:"#16a36a",light:"#e8f8ef",
+  note:"Long-term wealth creation and retirement."}
+];
+
+const $ = id => document.getElementById(id);
+const money = n => new Intl.NumberFormat("en-NG",{
+ style:"currency",currency:"NGN",
+ minimumFractionDigits:2,maximumFractionDigits:2
+}).format(n);
+
+let syncing = false;
+let toastTimer;
+
+function monthKey(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+
+function monthName(key){
+ const [y,m]=key.split("-").map(Number);
+ return new Date(y,m-1,1).toLocaleDateString("en-NG",{
+  month:"long",year:"numeric"
+ });
+}
+
+function salaryValue(){
+ const n=Number($("salary").value);
+ return Number.isFinite(n)&&n>0&&n<=1000000000000?n:0;
+}
+
+function calculate(salary){
+ let remaining=Math.round(salary*100);
+ return categories.map((c,i)=>{
+  const cents=i===categories.length-1
+   ?remaining:Math.round(salary*c.percent);
+  remaining-=cents;
+  return {...c,amount:cents/100};
+ });
+}
+
+function readLocal(){
+ try{
+  const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+  return Array.isArray(data)?data:[];
+ }catch(e){return [];}
+}
+
+function writeLocal(data){
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+}
+
+function renderBudget(){
+ const salary=salaryValue();
+ const allocations=calculate(salary);
+ $("total").textContent=money(salary);
+
+ $("buckets").innerHTML=allocations.map(c=>`
+  <div class="bucket">
+   <div class="bucket-top">
+    <div class="bucket-icon" style="background:${c.light}">${c.icon}</div>
+    <div class="bucket-info">
+     <div class="bucket-name">${c.name}</div>
+     <div class="bucket-note">${c.note}</div>
+     <span class="percent" style="color:${c.color}">${c.percent}% OF INCOME</span>
+    </div>
+    <div class="amount">${money(c.amount)}</div>
+   </div>
+   <div class="progress-bg">
+    <div class="progress" style="width:${c.percent}%;background:${c.color}"></div>
+   </div>
+  </div>
+ `).join("");
+}
+
+function setStatus(message,type="pending"){
+ $("cloudStatus").textContent=message;
+ $("statusDot").className="status-dot"+
+  (type==="good"?" good":type==="bad"?" bad":"");
+}
+
+function showToast(message){
+ $("toast").textContent=message;
+ $("toast").classList.add("show");
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$("toast").classList.remove("show"),3000);
+}
+
+function setInfo(message){
+ $("syncInfo").textContent=message;
+}
+
+function getEndpoint(){
+ return $("endpoint").value.trim()||localStorage.getItem(URL_KEY)||"";
+}
+
+function validEndpoint(url){
+ return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec\/?$/.test(url);
+}
+
+function saveEndpoint(){
+ const url=$("endpoint").value.trim();
+ if(!validEndpoint(url)){
+  showToast("Please enter a valid Google Apps Script /exec URL.");
+  return false;
+ }
+ localStorage.setItem(URL_KEY,url);
+ $("endpoint").value=url;
+ return true;
+}
+
+function mergeRecords(local,cloud){
+ const map=new Map();
+
+ [...local,...cloud].forEach(record=>{
+  if(!record||!record.month||!Array.isArray(record.allocations))return;
+  const previous=map.get(record.month);
+  const time=Date.parse(record.savedAt)||0;
+  const previousTime=previous?(Date.parse(previous.savedAt)||0):-1;
+
+  if(!previous||time>=previousTime){
+   map.set(record.month,{...record,pending:false});
+  }
+ });
+
+ return [...map.values()].sort((a,b)=>a.month.localeCompare(b.month));
+}
+
+function renderHistory(){
+ const data=readLocal();
+ $("historyCount").textContent=data.length+" SAVED";
+
+ if(!data.length){
+  $("history").innerHTML=`
+   <div class="empty">📊<br><strong>No saved budgets yet</strong><br>
+   Enter your salary and save your first monthly budget.</div>`;
+  return;
+ }
+
+ $("history").innerHTML=[...data].reverse().map(r=>`
+  <div class="history-item" id="record-${r.month}">
+   <div class="history-summary" onclick="toggleRecord('${r.month}')">
+    <div>
+     <div class="history-month">${monthName(r.month)}</div>
+     <div class="history-salary">Income: ${money(r.salary)}</div>
+    </div>
+    <div class="history-right">
+     <div class="history-total">${money(r.salary)}</div>
+     <div class="history-action">${r.pending?"⏳ Awaiting backup":"☁ Backed up"} · View ↓</div>
+    </div>
+   </div>
+   <div class="history-details">
+    ${r.allocations.map(a=>{
+     const c=categories.find(x=>x.id===a.id);
+     return `<div class="history-row">
+      <span>${c?c.icon:"💰"} ${a.name} (${a.percent}%)</span>
+      <span>${money(a.amount)}</span>
+     </div>`;
+    }).join("")}
+    <button class="delete-btn" onclick="deleteRecord('${r.month}')">Delete record</button>
+   </div>
+  </div>
+ `).join("");
+}
+
+function toggleRecord(month){
+ const el=$("record-"+month);
+ if(el)el.classList.toggle("open");
+}
+
+function deleteRecord(month){
+ if(!confirm("Delete the local record for "+monthName(month)+"? The Google backup will remain."))return;
+ writeLocal(readLocal().filter(r=>r.month!==month));
+ renderHistory();
+ renderIncome();
+ showToast("Local record deleted. Google backup was not changed.");
+}
+
+function jsonpRead(){
+ return new Promise((resolve,reject)=>{
+  const url=getEndpoint();
+  if(!validEndpoint(url)){reject(new Error("Connect Google Backup first."));return;}
+
+  const callback="nairaCloudCallback_"+Date.now()+"_"+Math.floor(Math.random()*100000);
+  const script=document.createElement("script");
+  let finished=false;
+
+  const cleanup=()=>{
+   if(finished)return;
+   finished=true;
+   clearTimeout(timer);
+   script.remove();
+   delete window[callback];
+  };
+
+  const timer=setTimeout(()=>{
+   cleanup();
+   reject(new Error("Google backup request timed out."));
+  },20000);
+
+  window[callback]=data=>{
+   cleanup();
+   if(!data||!data.success){
+    reject(new Error(data?.error||"Google returned an error."));
+   }else resolve(data.records||[]);
+  };
+
+  script.onerror=()=>{
+   cleanup();
+   reject(new Error("Unable to reach Google Sheets."));
+  };
+
+  script.src=url+"?action=read&callback="+callback+"&t="+Date.now();
+  document.head.appendChild(script);
+ });
+}
+
+async function sendRecord(record){
+ const url=getEndpoint();
+ if(!validEndpoint(url))throw new Error("Google backup URL is missing.");
+
+ // text/plain avoids a cross-origin preflight request.
+ await fetch(url,{
+  method:"POST",
+  mode:"no-cors",
+  headers:{"Content-Type":"text/plain;charset=UTF-8"},
+  body:JSON.stringify({action:"save",record:record})
+ });
+
+ // Verify the write by reading the Google Sheet.
+ await new Promise(resolve=>setTimeout(resolve,1200));
+ const cloud=await jsonpRead();
+ const found=cloud.find(r=>r.month===record.month&&r.id===record.id);
+
+ if(!found||found.savedAt!==record.savedAt){
+  throw new Error("Google has not confirmed this backup yet.");
+ }
+}
+
+async function syncBudgets(){
+ if(syncing)return;
+ if(!navigator.onLine){
+  setStatus("Offline – backup waiting","pending");
+  setInfo("Your local budgets are safe on this device. Connect to the internet to synchronise.");
+  return;
+ }
+
+ if(!validEndpoint(getEndpoint())){
+  setStatus("Google backup not connected","pending");
+  return;
+ }
+
+ syncing=true;
+ $("syncButton").disabled=true;
+ $("connectButton").disabled=true;
+ setStatus("Synchronising with Google…");
+ setInfo("Sending pending budgets and checking cloud history.");
+
+ try{
+  let local=readLocal();
+  const cloud=await jsonpRead();
+
+  // Keep the newest version of each month.
+  local=mergeRecords(local,cloud);
+  writeLocal(local);
+
+  // Upload locally pending records and any local version newer than cloud.
+  for(const record of local){
+   const remote=cloud.find(r=>r.month===record.month);
+   const localTime=Date.parse(record.savedAt)||0;
+   const remoteTime=remote?(Date.parse(remote.savedAt)||0):0;
+
+   if(!remote||localTime>remoteTime){
+    try{
+     await sendRecord(record);
+     record.pending=false;
+     writeLocal(local);
+    }catch(error){
+     record.pending=true;
+     writeLocal(local);
+     throw error;
+    }
+   }else{
+    record.pending=false;
+   }
+  }
+
+  // Fetch once more to include server-confirmed records.
+  const latest=await jsonpRead();
+  local=mergeRecords(readLocal(),latest);
+  writeLocal(local);
+  renderHistory();
+
+  setStatus("Google backup connected","good");
+  setInfo("Last successful synchronisation: "+new Date().toLocaleString("en-NG"));
+  return true;
+
+ }catch(error){
+  setStatus("Backup needs attention","bad");
+  setInfo(error.message+" Your local records remain saved.");
+  renderHistory();
+  return false;
+ }finally{
+  syncing=false;
+  $("syncButton").disabled=false;
+  $("connectButton").disabled=false;
+ }
+}
+
+function saveMonth(){
+ const salary=salaryValue();
+ if(!salary){
+  showToast("Please enter a valid monthly salary.");
+  $("salary").focus();
+  return;
+ }
+
+ const key=monthKey();
+ const history=readLocal();
+ const existing=history.find(r=>r.month===key);
+
+ if(existing&&!confirm("A budget for "+monthName(key)+
+  " already exists. Replace it?"))return;
+
+ const record={
+  id:"budget-"+key,
+  month:key,
+  salary:salary,
+  savedAt:new Date().toISOString(),
+  allocations:calculate(salary).map(c=>({
+   id:c.id,name:c.name,percent:c.percent,amount:c.amount
+  })),
+  pending:true
+ };
+
+ const updated=history.filter(r=>r.month!==key);
+ updated.push(record);
+ writeLocal(updated);
+ renderHistory();
+ renderIncome();
+
+ showToast("Budget saved on this device.");
+
+ if(navigator.onLine&&validEndpoint(getEndpoint())){
+  syncAll();
+ }else{
+  setStatus("Waiting for internet connection");
+  setInfo("This budget is queued for automatic Google backup.");
+ }
+}
+
+/* ---------- Income payments ---------- */
+const TX_KEY = "naira_income_transactions_v1";
+let txSyncing = false;
+let syncAgain = false;
+let selectedMonth = monthKey();
+
+const esc = s => String(s).replace(/[&<>"']/g,ch=>(
+ {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
+function today(){
+ const d=new Date();
+ return monthKey()+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function readTx(){
+ try{
+  const data=JSON.parse(localStorage.getItem(TX_KEY)||"[]");
+  return Array.isArray(data)?data:[];
+ }catch(e){return [];}
+}
+
+function writeTx(data){
+ try{
+  localStorage.setItem(TX_KEY,JSON.stringify(data));
+  return true;
+ }catch(e){
+  showToast("This device could not save. Free some storage and try again.");
+  return false;
+ }
+}
+
+function newId(){
+ return "tx-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+}
+
+/* Match by ID, so there are no duplicates. A deletion always wins. */
+function mergeTx(local,cloud){
+ const remote=new Map(cloud.map(t=>[t.id,t]));
+ const merged=new Map();
+ local.forEach(t=>{
+  const c=remote.get(t.id);
+  const deleted=Boolean(t.deleted||(c&&c.deleted));
+  merged.set(t.id,{...t,deleted,pending:!c||(deleted&&!c.deleted)});
+ });
+ cloud.forEach(c=>{
+  if(!merged.has(c.id))merged.set(c.id,{...c,pending:false});
+ });
+ return [...merged.values()];
+}
+
+function rowsFor(allocations){
+ return allocations.map(c=>`
+  <div class="history-row">
+   <span>${c.icon} ${c.name} (${c.percent}%)</span>
+   <span>${money(c.amount)}</span>
+  </div>`).join("");
+}
+
+function renderPreview(){
+ const n=Number($("txAmount").value);
+ $("preview").innerHTML=n>0&&n<=1000000000000?rowsFor(calculate(n)):
+  '<p class="helper">Type an amount to see its 55/5/10/15/15 split.</p>';
+}
+
+function renderIncome(){
+ const all=readTx();
+ const open=new Set([...document.querySelectorAll("#transactions .open")].map(el=>el.dataset.id));
+ const months=new Set([monthKey(),selectedMonth]);
+ all.filter(t=>!t.deleted).forEach(t=>months.add(t.date.slice(0,7)));
+ readLocal().forEach(r=>months.add(r.month));
+
+ $("monthSelect").innerHTML=[...months].sort().reverse().map(m=>
+  `<option value="${m}"${m===selectedMonth?" selected":""}>${monthName(m)}</option>`).join("");
+
+ const list=all.filter(t=>!t.deleted&&t.date.slice(0,7)===selectedMonth)
+  .sort((a,b)=>(a.date+a.createdAt).localeCompare(b.date+b.createdAt));
+ let running=0;
+
+ /* Add in kobo to avoid rounding errors. Each payment is split on its own. */
+ let total=0;
+ const sums=categories.map(()=>0);
+ list.forEach(t=>{
+  total+=Math.round(t.amount*100);
+  calculate(t.amount).forEach((c,i)=>sums[i]+=Math.round(c.amount*100));
+ });
+ $("monthTotal").textContent=money(total/100);
+ $("monthAlloc").innerHTML=rowsFor(categories.map((c,i)=>({...c,amount:sums[i]/100})));
+ $("txCount").textContent=list.length+(list.length===1?" PAYMENT":" PAYMENTS");
+
+ $("transactions").innerHTML=list.length?list.map(t=>`
+  <div class="history-item${open.has(t.id)?" open":""}" data-id="${esc(t.id)}">
+   <div class="history-summary">
+    <div>
+     <div class="history-month">${esc(t.source)}</div>
+     <div class="history-salary">${new Date(t.date+"T12:00").toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"})}${t.description?"<br>"+esc(t.description):""}</div>
+    </div>
+    <div class="history-right">
+     <div class="history-total">+ ${money(t.amount)}</div>
+     <div class="history-salary">Total so far: ${money((running+=Math.round(t.amount*100))/100)}</div>
+     <div class="history-action">${t.pending?"⏳ Awaiting backup":"☁ Backed up"} · View ↓</div>
+    </div>
+   </div>
+   <div class="history-details">
+    ${rowsFor(calculate(t.amount))}
+    <button class="delete-btn">Delete payment</button>
+   </div>
+  </div>`).join(""):
+  '<div class="empty">No payments recorded for this month.<br>Add money as you receive it.</div>';
+
+ /* Offer to count an older saved budget as that month's salary, only once. */
+ const plan=readLocal().find(r=>r.month===selectedMonth);
+ const used=all.some(t=>t.id==="legacy-budget-"+selectedMonth);
+ $("legacyOffer").innerHTML=plan&&!used&&!list.some(t=>t.source==="Salary")?`
+  <div class="card">
+   <p class="helper" style="margin:0">You saved a budget of ${money(plan.salary)} for this month. If you actually received it, you can count it here.</p>
+   <button class="secondary" id="legacyButton">Add as salary payment</button>
+  </div>`:"";
+}
+
+function addTransaction(tx){
+ const data=readTx();
+ data.push({...tx,createdAt:new Date().toISOString(),deleted:false,pending:true});
+ if(!writeTx(data))return false;
+ selectedMonth=tx.date.slice(0,7);
+ renderIncome();
+ showToast("Payment saved on this device.");
+ syncAll();
+ return true;
+}
+
+function submitIncome(event){
+ event.preventDefault();
+ const date=$("txDate").value;
+ const amount=Math.round(Number($("txAmount").value)*100)/100;
+ const source=$("txSource").value;
+ if(!date||date>today()){showToast("Choose the date you received it (not a future date).");return;}
+ if(!(amount>0&&amount<=1000000000000)){showToast("Enter the amount received.");$("txAmount").focus();return;}
+ if(readTx().some(t=>!t.deleted&&t.date===date&&t.source===source&&t.amount===amount)&&
+    !confirm("This looks like a payment you already recorded. Add it again?"))return;
+
+ if(addTransaction({id:newId(),date,source,amount,
+   description:$("txDescription").value.trim()})){
+  $("txAmount").value="";
+  $("txDescription").value="";
+  renderPreview();
+ }
+}
+
+function addLegacySalary(){
+ const plan=readLocal().find(r=>r.month===selectedMonth);
+ if(!plan||!confirm("Count "+money(plan.salary)+" as salary received in "+monthName(plan.month)+"?"))return;
+ let date=(plan.savedAt||"").slice(0,10);
+ if(date.slice(0,7)!==plan.month)date=plan.month+"-01";
+ /* Fixed ID: the same budget can never be imported twice. */
+ addTransaction({id:"legacy-budget-"+plan.month,date,source:"Salary",
+  amount:Number(plan.salary),description:"From saved budget"});
+}
+
+function deleteTransaction(id){
+ const data=readTx();
+ const tx=data.find(t=>t.id===id);
+ if(!tx||!confirm("Delete the "+tx.source+" payment of "+money(tx.amount)+
+   "? It will also be marked Deleted in Google Sheets."))return;
+ tx.deleted=true;
+ tx.deletedAt=new Date().toISOString();
+ tx.pending=true;
+ if(!writeTx(data))return;
+ renderIncome();
+ showToast("Payment deleted.");
+ syncAll();
+}
+
+function jsonpTransactions(){
+ return new Promise((resolve,reject)=>{
+  const callback="nairaTx_"+Date.now()+"_"+Math.floor(Math.random()*100000);
+  const script=document.createElement("script");
+  const finish=(error,list)=>{
+   clearTimeout(timer);
+   script.remove();
+   delete window[callback];
+   error?reject(error):resolve(list);
+  };
+  const timer=setTimeout(()=>finish(new Error("Google backup request timed out.")),20000);
+  window[callback]=data=>{
+   /* An old script has no api:2. Stop before sending it anything new. */
+   if(!data||data.api!==2)finish(new Error("Your Google script is not updated yet. Redeploy it as a new version."));
+   else if(!data.success)finish(new Error(data.error||"Google returned an error."));
+   else finish(null,data.transactions);
+  };
+  script.onerror=()=>finish(new Error("Unable to reach Google Sheets."));
+  script.src=getEndpoint()+"?action=readTransactions&callback="+callback+"&t="+Date.now();
+  document.head.appendChild(script);
+ });
+}
+
+async function syncTransactions(){
+ let cloud=await jsonpTransactions();
+ /* Re-read local data after every wait, so new entries are never overwritten. */
+ writeTx(mergeTx(readTx(),cloud));
+ const pending=readTx().filter(t=>t.pending);
+
+ if(pending.length){
+  for(let i=0;i<pending.length;i+=50){
+   await fetch(getEndpoint(),{
+    method:"POST",mode:"no-cors",
+    headers:{"Content-Type":"text/plain;charset=UTF-8"},
+    body:JSON.stringify({action:"saveTransactions",transactions:pending.slice(i,i+50)})
+   });
+  }
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  cloud=await jsonpTransactions();
+  writeTx(mergeTx(readTx(),cloud));
+  const sent=new Set(pending.map(t=>t.id));
+  if(readTx().some(t=>t.pending&&sent.has(t.id)))
+   throw new Error("Google has not confirmed every payment yet.");
+ }
+}
+
+/* Backs up payments first, then the saved budget plans. */
+async function syncAll(){
+ if(txSyncing){syncAgain=true;return;}
+ if(!navigator.onLine){
+  setStatus("Offline – backup waiting");
+  setInfo("Your records are safe on this device and will sync when you are online.");
+  return;
+ }
+ if(!validEndpoint(getEndpoint())){
+  setStatus("Google backup not connected");
+  return;
+ }
+
+ txSyncing=true;
+ $("syncButton").disabled=$("connectButton").disabled=$("restoreButton").disabled=true;
+ setStatus("Synchronising with Google…");
+
+ let problem="";
+ try{await syncTransactions();}
+ catch(error){problem=error.message;}
+ renderIncome();
+
+ const budgetsOk=await syncBudgets();
+ renderIncome();
+
+ if(problem){
+  setStatus("Backup needs attention","bad");
+  setInfo(problem+" Your local records remain saved.");
+  showToast("Backup not confirmed. Your local data is safe.");
+ }else if(budgetsOk){
+  setStatus("Google backup connected","good");
+  setInfo("Last successful synchronisation: "+new Date().toLocaleString("en-NG"));
+  showToast("✓ Google backup synchronised.");
+ }
+
+ txSyncing=false;
+ $("syncButton").disabled=$("connectButton").disabled=$("restoreButton").disabled=false;
+ if(syncAgain){syncAgain=false;syncAll();}
+}
+
+$("incomeForm").addEventListener("submit",submitIncome);
+$("txAmount").addEventListener("input",renderPreview);
+$("monthSelect").addEventListener("change",e=>{selectedMonth=e.target.value;renderIncome();});
+$("legacyOffer").addEventListener("click",e=>{if(e.target.id==="legacyButton")addLegacySalary();});
+$("transactions").addEventListener("click",e=>{
+ const item=e.target.closest(".history-item");
+ if(!item)return;
+ if(e.target.closest(".delete-btn"))deleteTransaction(item.dataset.id);
+ else if(e.target.closest(".history-summary"))item.classList.toggle("open");
+});
+window.addEventListener("storage",renderIncome);
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden&&readTx().some(t=>t.pending))syncAll();
+});
+$("txDate").value=today();
+$("txDate").max=today();
+
+$("salary").addEventListener("input",renderBudget);
+$("saveButton").addEventListener("click",saveMonth);
+$("connectButton").addEventListener("click",()=>{
+ if(saveEndpoint()){
+  setStatus("Testing Google connection…");
+  syncAll();
+ }
+});
+$("syncButton").addEventListener("click",syncAll);
+$("restoreButton").addEventListener("click",()=>{if(saveEndpoint())syncAll();});
+
+window.addEventListener("online",()=>{
+ if(validEndpoint(getEndpoint())){
+  showToast("Internet restored. Synchronising…");
+  syncAll();
+ }
+});
+
+$("dateLabel").textContent=new Date().toLocaleDateString("en-NG",{
+ month:"long",year:"numeric"
+}).toUpperCase()+" BUDGET";
+
+$("endpoint").value=localStorage.getItem(URL_KEY)||"";
+
+renderBudget();
+renderHistory();
+renderPreview();
+renderIncome();
+
+if(validEndpoint(getEndpoint())){
+ if(navigator.onLine){
+  syncAll();
+ }else{
+  setStatus("Offline – backup waiting");
+ }
+}
+
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
